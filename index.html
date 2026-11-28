@@ -38,7 +38,9 @@ header.kop small { display: block; font-weight: 400; opacity: .85; font-size: 13
 header.kop button { background: transparent; border: 1px solid rgba(255,255,255,.6); color: #fff; border-radius: 8px; min-height: 40px; padding: 0 12px; }
 .demo { background: #fdecc8; color: #5c3b00; font-size: 13px; padding: 6px 0; text-align: center; }
 
-main.wrap { padding-top: 16px; padding-bottom: calc(var(--tabbalk) + 150px + env(safe-area-inset-bottom)); }
+main.wrap { padding-top: 16px; padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+.wijzer { margin-top: 24px; text-align: left; color: var(--tekst); }
+.wijzer p { margin: 0 0 12px; }
 h2 { font-size: 16px; margin: 20px 0 8px; }
 .kaart { background: var(--vlak); border: 1px solid var(--lijn); border-radius: 12px; padding: 14px; }
 .leeg { color: var(--zacht); text-align: center; padding: 28px 12px; }
@@ -93,16 +95,17 @@ input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px
 .kal button.gekozen.eerder::after { background: #fff; }
 
 /* vaste balken */
-.actiebalk { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbalk) + env(safe-area-inset-bottom)); background: var(--vlak); border-top: 1px solid var(--lijn); padding: 10px 0; z-index: 5; }
+.actiebalk { position: fixed; left: 0; right: 0; bottom: 0; background: var(--vlak); border-top: 1px solid var(--lijn); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 -2px 8px rgba(0,0,0,.12); }
 .actiebalk .wrap { display: flex; align-items: center; gap: 12px; }
 .actiebalk .som { flex: 1; font-size: 14px; color: var(--zacht); }
 .actiebalk .som b { display: block; font-size: 18px; color: var(--tekst); font-variant-numeric: tabular-nums; }
-.plus { position: fixed; right: max(16px, calc(50% - 264px)); bottom: calc(var(--tabbalk) + 16px + env(safe-area-inset-bottom)); width: 60px; height: 60px; border-radius: 50%; border: 0; background: #0b4a8f; color: #fff; font-size: 32px; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,.3); z-index: 6; }
-body.met-actie .plus { bottom: calc(var(--tabbalk) + 86px + env(safe-area-inset-bottom)); }
-nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--vlak); border-top: 1px solid var(--lijn); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
-nav.tabs .wrap { display: flex; padding: 0; }
-nav.tabs button { flex: 1; height: var(--tabbalk); background: none; border: 0; border-top: 3px solid transparent; color: var(--zacht); font-size: 14px; font-weight: 600; }
-nav.tabs button[aria-selected="true"] { color: var(--blauw); border-top-color: var(--blauw); }
+.plus { position: fixed; right: max(16px, calc(50% - 264px)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 60px; height: 60px; border-radius: 50%; border: 0; background: #0b4a8f; color: #fff; font-size: 32px; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,.3); z-index: 6; }
+body.met-actie .plus { bottom: calc(92px + env(safe-area-inset-bottom)); }
+/* tabbladen: direct onder de kop, blijven bij scrollen bovenaan staan */
+nav.tabs { position: sticky; top: 0; background: var(--vlak); border-bottom: 1px solid var(--lijn); z-index: 5; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+nav.tabs .wrap { display: flex; gap: 8px; padding: 10px 16px; }
+nav.tabs button { flex: 1; min-height: 46px; padding: 0 4px; border-radius: 10px; border: 2px solid var(--blauw); background: var(--vlak); color: var(--blauw); font-size: 15px; font-weight: 700; }
+nav.tabs button[aria-selected="true"] { background: #0b4a8f; border-color: #0b4a8f; color: #fff; }
 
 /* dialoog als blad van onderaf */
 dialog { border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 560px; max-height: 92dvh; border-radius: 16px 16px 0 0; background: var(--vlak); color: var(--tekst); }
@@ -368,16 +371,18 @@ function teken() {
   const y = window.scrollY;
   $app.replaceChildren(...[
     kop(true),
+    h('nav', { class: 'tabs' }, h('div', { class: 'wrap', role: 'tablist' }, tabs.map(([id, naam]) =>
+      h('button', { role: 'tab', 'aria-selected': String(S.tab === id), onclick: () => naarTab(id) }, naam)))),
     h('main', { class: 'wrap' }, inhoud),
     S.tab === 'onkosten' && h('button', { class: 'plus', 'aria-label': 'Onkosten toevoegen', onclick: () => bewerkOnkosten(null) }, '+'),
     nOnk + nTr > 0 && h('div', { class: 'actiebalk' }, h('div', { class: 'wrap' },
       h('div', { class: 'som' }, telling, h('b', null, 'Totaal ' + euro(som))),
-      h('button', { class: 'knop hoofd', onclick: () => controleer() }, 'Indienen'))),
-    h('nav', { class: 'tabs' }, h('div', { class: 'wrap', role: 'tablist' }, tabs.map(([id, naam]) =>
-      h('button', { role: 'tab', 'aria-selected': String(S.tab === id), onclick: () => { S.tab = id; teken(); window.scrollTo(0, 0); } }, naam))))
+      h('button', { class: 'knop hoofd', onclick: () => controleer() }, 'Controle')))
   ].filter(Boolean));
   window.scrollTo(0, y);
 }
+
+function naarTab(id) { S.tab = id; teken(); window.scrollTo(0, 0); }
 
 function kopregel(lijst) {
   const alles = lijst.length > 0 && lijst.every(x => x.sel);
@@ -394,7 +399,11 @@ function vink(item) {
 /* ---------- tab Onkosten ---------- */
 function tekenOnkosten() {
   if (!S.onkosten.length) {
-    return h('div', { class: 'leeg' }, h('p', null, 'Nog geen onkosten.'), h('p', { class: 'klein' }, 'Tik op + om een bonnetje toe te voegen.'));
+    // De verwijzing voorkomt dat trainers hun trainingen als onkosten indienen.
+    return h('div', { class: 'leeg' }, h('p', null, 'Nog geen onkosten.'), h('p', { class: 'klein' }, 'Tik op + om een bonnetje toe te voegen.'),
+      h('div', { class: 'kaart wijzer' },
+        h('p', null, h('b', null, 'Training gegeven?'), ' Die declareer je niet hier, maar op het tabblad Trainingen.'),
+        h('button', { class: 'knop breed', onclick: () => naarTab('trainingen') }, 'Naar Trainingen')));
   }
   S.onkosten.sort(opDatum);
   return h('div', { class: 'lijst' }, kopregel(S.onkosten), S.onkosten.map(o =>
@@ -516,7 +525,7 @@ function tekenTrainingen() {
   const fVerg = h('input', { type: 'text', inputMode: 'decimal', value: nlGetal(std.vergoeding.toFixed(2)) });
   const zetStd = () => {
     const km = getal(fKm.value), verg = getal(fVerg.value);
-    if (!(km >= 0 && km <= 1000) || !(verg >= 0 && verg <= 500)) return melding('Ongeldige waarde', 'Vul bij km en vergoeding een getal in.'), teken();
+    if (!(km >= 0 && km <= 1000) || !(verg >= 0 && verg <= 500)) return melding('Ongeldige waarde', 'Vul bij km en trainersvergoeding een getal in.'), teken();
     S.std = { km: Math.round(km * 10) / 10, vergoeding: Math.round(verg * 100) / 100 };
     if (S.std.km === S.sessie.km && S.std.vergoeding === S.sessie.vergoeding) S.std = null;
     bewaar(); teken();
@@ -552,8 +561,8 @@ function tekenTrainingen() {
     h('div', { class: 'kaart' },
       h('div', { class: 'twee' },
         h('label', { class: 'veld' }, 'Km heen en terug', fKm),
-        h('label', { class: 'veld' }, 'Vergoeding per training', fVerg)),
-      h('div', { class: 'klein' }, 'Nieuwe dagen krijgen deze waarden. Bedrag = km × ' + euro(tarief()) + ' + vergoeding.'),
+        h('label', { class: 'veld' }, 'Trainersvergoeding', fVerg)),
+      h('div', { class: 'klein' }, 'Nieuwe dagen krijgen deze waarden. Bedrag = km × ' + euro(tarief()) + ' + trainersvergoeding.'),
       eigen && h('button', { class: 'tekstknop', onclick: () => { S.std = null; bewaar(); teken(); } },
         'Terug naar mijn standaard (' + nlGetal(S.sessie.km) + ' km, ' + euro(S.sessie.vergoeding) + ')')),
     h('h2', null, 'Kies je trainingsdagen'),
@@ -582,12 +591,18 @@ function bewerkTraining(t) {
   const fDatum = h('input', { type: 'date', required: true, max: vandaag(), value: t.datum });
   const fKm = h('input', { type: 'text', inputMode: 'decimal', required: true, value: nlGetal(t.km) });
   const fVerg = h('input', { type: 'text', inputMode: 'decimal', required: true, value: nlGetal(t.vergoeding.toFixed(2)) });
-  const fBedrag = h('input', { type: 'text', readOnly: true, tabIndex: -1 });
-  const fOpm = h('textarea', { maxLength: 300, value: t.opmerking || '', placeholder: 'Bijvoorbeeld: assistent' });
+  const opbouw = h('table', { class: 'overzicht', 'aria-live': 'polite' });
+  const fOpm = h('textarea', { maxLength: 300, value: t.opmerking || '', placeholder: 'Bijvoorbeeld: meegereden' });
   const fout = h('p', { class: 'foutmelding', role: 'alert', hidden: true });
+  // Laat zien hoe het bedrag is opgebouwd: km-vergoeding plus trainersvergoeding.
   const reken = () => {
     const km = getal(fKm.value), verg = getal(fVerg.value);
-    fBedrag.value = isNaN(km) || isNaN(verg) ? '' : euro(trainingBedrag({ km: km, vergoeding: verg }));
+    const kmBedrag = isNaN(km) ? NaN : Math.round(km * tarief() * 100) / 100;
+    const toon = n => isNaN(n) ? '–' : euro(n);
+    opbouw.replaceChildren(h('tbody', null,
+      h('tr', null, h('td', null, 'Km-vergoeding', h('div', { class: 'klein' }, (isNaN(km) ? '…' : nlGetal(km)) + ' km × ' + euro(tarief()))), h('td', null, toon(kmBedrag))),
+      h('tr', null, h('td', null, 'Trainersvergoeding'), h('td', null, toon(verg))),
+      h('tr', { class: 'totaal' }, h('td', null, 'Totaal'), h('td', null, toon(kmBedrag + verg)))));
   };
   fKm.addEventListener('input', reken); fVerg.addEventListener('input', reken); reken();
 
@@ -598,8 +613,8 @@ function bewerkTraining(t) {
     if (!fDatum.value || fDatum.value > vandaag()) tekst = 'Kies een datum van vandaag of eerder.';
     else if (S.trainingen.some(x => x !== t && x.datum === fDatum.value)) tekst = 'Deze dag staat al in de lijst.';
     else if (!(km >= 0 && km <= 1000)) tekst = 'Vul een aantal km in tussen 0 en 1000.';
-    else if (!(verg >= 0 && verg <= 500)) tekst = 'Vul een vergoeding in tussen € 0 en € 500.';
-    else if (km === 0 && verg === 0) tekst = 'Km en vergoeding zijn allebei nul.';
+    else if (!(verg >= 0 && verg <= 500)) tekst = 'Vul een trainersvergoeding in tussen € 0 en € 500.';
+    else if (km === 0 && verg === 0) tekst = 'Km en trainersvergoeding zijn allebei nul.';
     if (tekst) { fout.textContent = tekst; fout.hidden = false; return; }
     fout.hidden = true;
     t.datum = fDatum.value; t.km = Math.round(km * 10) / 10; t.vergoeding = Math.round(verg * 100) / 100; t.opmerking = fOpm.value.trim();
@@ -609,8 +624,8 @@ function bewerkTraining(t) {
     h('label', { class: 'veld' }, 'Datum', fDatum),
     h('div', { class: 'twee' },
       h('label', { class: 'veld' }, 'Km heen en terug', fKm),
-      h('label', { class: 'veld' }, 'Vergoeding', fVerg)),
-    h('label', { class: 'veld' }, 'Bedrag (km × ' + euro(tarief()) + ' + vergoeding)', fBedrag),
+      h('label', { class: 'veld' }, 'Trainersvergoeding', fVerg)),
+    opbouw,
     h('label', { class: 'veld' }, 'Opmerking', fOpm),
     fout,
     h('div', { class: 'knoppen' },
@@ -652,7 +667,7 @@ function controleer() {
     h('p', { class: 'klein' }, 'De penningmeester krijgt één mail met dit overzicht' + (onk.length ? ' en de bijlagen' : '') + '. Jij krijgt een kopie op ' + S.sessie.email + '.'),
     h('div', { class: 'knoppen' },
       h('button', { class: 'knop', onclick: sluitDialoog }, 'Terug'),
-      h('button', { class: 'knop hoofd', onclick: () => dienIn(onk, tr, somOnk + somTr) }, 'Indienen')));
+      h('button', { class: 'knop hoofd', onclick: () => dienIn(onk, tr, somOnk + somTr) }, 'Verstuur')));
 }
 
 const naarBase64 = blob => new Promise((ok, fout) => {
@@ -663,7 +678,7 @@ const naarBase64 = blob => new Promise((ok, fout) => {
 });
 
 async function dienIn(onk, tr, som) {
-  const klaar = bezig('Bezig met indienen…');
+  const klaar = bezig('Bezig met versturen…');
   try {
     const onkosten = [];
     for (const x of onk) {
@@ -693,7 +708,7 @@ async function dienIn(onk, tr, som) {
       h('button', { class: 'knop hoofd breed', onclick: sluitDialoog }, 'Sluiten'));
   } catch (err) {
     klaar();
-    if (S.sessie) melding('Indienen is niet gelukt', err.message + ' Je regels staan nog in de lijst.');
+    if (S.sessie) melding('Versturen is niet gelukt', err.message + ' Je regels staan nog in de lijst.');
   }
 }
 
