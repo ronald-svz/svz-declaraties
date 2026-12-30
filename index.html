@@ -268,7 +268,7 @@ async function demoServer(req) {
 
 function bezig(tekst) {
   const el = h('div', { class: 'bezig', role: 'status' }, h('div', null, h('i'), tekst));
-  document.body.append(el);
+  ($dlg.open ? $dlg : document.body).append(el);
   return () => el.remove();
 }
 
@@ -657,6 +657,7 @@ function controleer() {
   const rij = (datum, tekst, bedrag) => h('tr', null, h('td', null, nlDatum(datum), h('div', { class: 'klein' }, tekst)), h('td', null, euro(bedrag)));
   const groep = (naam, som) => h('tr', { class: 'groep' }, h('td', null, naam), h('td', null, euro(som)));
 
+  const sleutel = nieuwId(); // dezelfde sleutel bij opnieuw tikken: de server verstuurt dan maar één keer
   toonDialoog(
     h('h3', null, 'Controleer je declaratie'),
     h('table', { class: 'overzicht' }, h('tbody', null,
@@ -667,7 +668,7 @@ function controleer() {
     h('p', { class: 'klein' }, 'De penningmeester krijgt één mail met dit overzicht' + (onk.length ? ' en de bijlagen' : '') + '. Jij krijgt een kopie op ' + S.sessie.email + '.'),
     h('div', { class: 'knoppen' },
       h('button', { class: 'knop', onclick: sluitDialoog }, 'Terug'),
-      h('button', { class: 'knop hoofd', onclick: () => dienIn(onk, tr, somOnk + somTr) }, 'Verstuur')));
+      h('button', { class: 'knop hoofd', onclick: () => dienIn(onk, tr, somOnk + somTr, sleutel) }, 'Verstuur')));
 }
 
 const naarBase64 = blob => new Promise((ok, fout) => {
@@ -677,7 +678,10 @@ const naarBase64 = blob => new Promise((ok, fout) => {
   r.readAsDataURL(blob);
 });
 
-async function dienIn(onk, tr, som) {
+let versturenBezig = false;
+async function dienIn(onk, tr, som, sleutel) {
+  if (versturenBezig) return;
+  versturenBezig = true;
   const klaar = bezig('Bezig met versturen…');
   try {
     const onkosten = [];
@@ -687,7 +691,7 @@ async function dienIn(onk, tr, som) {
       onkosten.push({ datum: x.datum, omschrijving: x.omschrijving, bedrag: x.bedrag, bijlage: { data: await naarBase64(blob) } });
     }
     const trainingen = tr.map(x => ({ datum: x.datum, km: x.km, vergoeding: x.vergoeding, opmerking: x.opmerking }));
-    const uit = await api('indienen', { token: S.sessie.token, onkosten: onkosten, trainingen: trainingen });
+    const uit = await api('indienen', { token: S.sessie.token, sleutel: sleutel, onkosten: onkosten, trainingen: trainingen });
 
     // Pas na bevestiging van de server verdwijnen de regels uit de lijsten.
     const ids = new Set(onk.concat(tr).map(x => x.id));
@@ -709,6 +713,8 @@ async function dienIn(onk, tr, som) {
   } catch (err) {
     klaar();
     if (S.sessie) melding('Versturen is niet gelukt', err.message + ' Je regels staan nog in de lijst.');
+  } finally {
+    versturenBezig = false;
   }
 }
 
